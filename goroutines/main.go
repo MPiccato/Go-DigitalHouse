@@ -29,4 +29,5 @@ func printNumbers() {
 		time.Sleep(1 * time.Second)
 		fmt.Println(i)
 	}
+
 }
