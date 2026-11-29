@@ -48,11 +48,11 @@ func UserServer(w http.ResponseWriter, r *http.Request) {
 	case http.MethodPost:
 		decode := json.NewDecoder(r.Body)
 		var newUser User
-		err := decode.Decode(&newUser)
-		if err != nil {
-			log.Fatal(err)
+		if err := decode.Decode(&newUser); err != nil {
+			MsgResponse(w, http.StatusBadRequest, err.Error())
+			return
 		}
-		fmt.Println(newUser)
+		PostUser(w, newUser)
 	case http.MethodDelete:
 		statusCode = http.StatusOK
 		w.WriteHeader(statusCode)
@@ -71,8 +71,25 @@ func GetAllUser(w http.ResponseWriter) {
 
 }
 
+func PostUser(w http.ResponseWriter, data interface{}) {
+	user := data.(User)
+	user.ID = uint64(len(usuario) + 1)
+	usuario = append(usuario, user)
+	DataResponse(w, http.StatusOK, user)
+
+}
+
+func MsgResponse(w http.ResponseWriter, statusCode int, message string) {
+	w.WriteHeader(statusCode)
+	fmt.Fprintf(w, `{"message": "%s"}`, message)
+}
+
 func DataResponse(w http.ResponseWriter, statusCode int, data interface{}) {
-	value, _ := json.Marshal(data)
+	value, err := json.Marshal(data)
+	if err != nil {
+		MsgResponse(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	w.WriteHeader(statusCode)
 	fmt.Fprintf(w, `{"Status": %d, "data": %s}`, statusCode, value)
 
