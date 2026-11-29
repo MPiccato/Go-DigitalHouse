@@ -1,10 +1,37 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
 )
+
+type User struct {
+	ID        uint64 `json:"id"`
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+	Email     string `json:"email"`
+}
+
+var usuario []User
+
+// Al iniciar el sistema harcodea el primer usuario
+func init() {
+
+	usuario = []User{
+		{ID: 1,
+			FirstName: "Martin",
+			LastName:  "Piccato",
+			Email:     "[EMAIL_ADDRESS]"},
+		{
+			ID:        2,
+			FirstName: "Lautaro",
+			LastName:  "Piccato",
+			Email:     "[EMAIL_ADDRESS]"},
+	}
+
+}
 
 func main() {
 
@@ -17,14 +44,15 @@ func UserServer(w http.ResponseWriter, r *http.Request) {
 	var statusCode int
 	switch r.Method {
 	case http.MethodGet:
-		statusCode = http.StatusOK
-		w.WriteHeader(statusCode)
-		fmt.Fprintf(w, `{"Método": "%s", "status": %d, "usuario": "%s", "rol": "%s"}`, "get", statusCode, "Martin Piccato", "Director General")
+		GetAllUser(w)
 	case http.MethodPost:
-		statusCode = http.StatusOK
-		w.WriteHeader(statusCode)
-		fmt.Fprintf(w, `{"Método": "%s", "status": %d, "usuario": "%s", "rol": "%s"}`, "post", statusCode, "Martin Piccato", "Director General")
-
+		decode := json.NewDecoder(r.Body)
+		var newUser User
+		err := decode.Decode(&newUser)
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println(newUser)
 	case http.MethodDelete:
 		statusCode = http.StatusOK
 		w.WriteHeader(statusCode)
@@ -35,5 +63,17 @@ func UserServer(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(statusCode)
 		fmt.Fprintf(w, `{"Método": "%s", "status": %d, "usuario": "%s", "rol": "%s"}`, "no configurado", statusCode, "Error", "Error")
 	}
+
+}
+
+func GetAllUser(w http.ResponseWriter) {
+	DataResponse(w, http.StatusOK, usuario)
+
+}
+
+func DataResponse(w http.ResponseWriter, statusCode int, data interface{}) {
+	value, _ := json.Marshal(data)
+	w.WriteHeader(statusCode)
+	fmt.Fprintf(w, `{"Status": %d, "data": %s}`, statusCode, value)
 
 }
