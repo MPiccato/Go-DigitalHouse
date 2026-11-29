@@ -59,9 +59,7 @@ func UserServer(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(w, `{"Método": "%s", "status": %d, "usuario": "%s", "rol": "%s"}`, "delete", statusCode, "Martin Piccato", "Director General")
 
 	default:
-		statusCode = http.StatusMethodNotAllowed
-		w.WriteHeader(statusCode)
-		fmt.Fprintf(w, `{"Método": "%s", "status": %d, "usuario": "%s", "rol": "%s"}`, "no configurado", statusCode, "Error", "Error")
+		InvalidMethod(w)
 	}
 
 }
@@ -77,6 +75,12 @@ func PostUser(w http.ResponseWriter, data interface{}) {
 	usuario = append(usuario, user)
 	DataResponse(w, http.StatusOK, user)
 
+}
+
+func InvalidMethod(w http.ResponseWriter) {
+	statusCode := http.StatusMethodNotAllowed
+	w.WriteHeader(statusCode)
+	fmt.Fprintf(w, `{"message": "Method doesn't exist", "status": %d}`, statusCode)
 }
 
 func MsgResponse(w http.ResponseWriter, statusCode int, message string) {
