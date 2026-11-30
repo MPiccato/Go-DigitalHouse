@@ -13,6 +13,7 @@ type (
 		Create Controller
 		GetAll Controller
 		Get    Controller
+		Update Controller
 	}
 
 	GetReq struct {
@@ -24,6 +25,13 @@ type (
 		LastName  string `json:"last_name"`
 		Email     string `json:"email"`
 	}
+	UpdateReq struct {
+		ID        uint64  `json:"-"`
+		FirstName *string `json:"first_name"`
+		Name      *string `json:"name,omitempty"`
+		LastName  *string `json:"last_name"`
+		Email     *string `json:"email"`
+	}
 )
 
 func MakeEndpoints(ctx context.Context, s Service) Endpoints {
@@ -31,6 +39,7 @@ func MakeEndpoints(ctx context.Context, s Service) Endpoints {
 		Create: makeCreateEndpoints(s),
 		GetAll: makeGetAllEndpoints(s),
 		Get:    makeGetByIDEndpoints(s),
+		Update: makeUpdateEndpoints(s),
 	}
 
 }
@@ -64,6 +73,23 @@ func makeGetByIDEndpoints(s Service) Controller {
 			return nil, err
 		}
 
+		return user, nil
+	}
+}
+
+func makeUpdateEndpoints(s Service) Controller {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		req := request.(UpdateReq)
+		if req.FirstName == nil && req.Name != nil {
+			req.FirstName = req.Name
+		}
+		if err := s.Update(ctx, req.ID, req.FirstName, req.LastName, req.Email); err != nil {
+			return nil, err
+		}
+		user, err := s.Get(ctx, req.ID)
+		if err != nil {
+			return nil, err
+		}
 		return user, nil
 	}
 }

@@ -67,6 +67,16 @@ func UserServer(ctx context.Context, endpoint user.Endpoints) func(w http.Respon
 				// 	encodeError)
 
 			}
+		case http.MethodPatch:
+			switch cantPedazos {
+			case 4:
+				// trans.Server(
+				end = endpoint.Update
+				deco = decodeUpdateUser
+				// 	encodeResponse,
+				// 	encodeError)
+
+			}
 		}
 		if end != nil && deco != nil {
 			trans.Server(
@@ -103,6 +113,26 @@ func decodeCreateUser(ctx context.Context, r *http.Request) (interface{}, error)
 		return nil, fmt.Errorf("bad request")
 	}
 	return req, nil
+}
+
+func decodeUpdateUser(ctx context.Context, r *http.Request) (interface{}, error) {
+
+	var req user.UpdateReq
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		return nil, fmt.Errorf("error al decodificar body: %w", err)
+	}
+	params := ctx.Value("params").(map[string]string)
+
+	id, err := strconv.ParseUint(params["userID"], 10, 64)
+	if err != nil {
+		return nil, err
+	}
+
+	req.ID = id
+
+	return req, nil
+
 }
 
 func encodeResponse(ctx context.Context, w http.ResponseWriter, response interface{}) error {
