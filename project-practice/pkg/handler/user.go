@@ -28,50 +28,55 @@ func UserServer(ctx context.Context, endpoint user.Endpoints) func(w http.Respon
 		//Encuentro el valor del ID a buscar
 		id := path[len(path)-2]
 
-		if cantPedazos < 3 || cantPedazos > 4 {
-			InvalidMethod(w)
-			return
-		}
-
 		params := make(map[string]string)
 		params["userID"] = id
 
-		//Agrego el id al contexto
-		ctx = context.WithValue(ctx, "params", params)
+		trans := transport.New(w, r, context.WithValue(ctx, "params", params))
 
-		trans := transport.New(w, r, ctx)
+		var end user.Controller
+		var deco func(context.Context, *http.Request) (interface{}, error)
+
 		switch r.Method {
 		case http.MethodGet:
 			switch cantPedazos {
 			case 3:
-				trans.Server(
-					transport.Endpoint(endpoint.GetAll),
-					decodeGetAllUsers,
-					encodeResponse,
-					encodeError)
-				return
+				// trans.Server(
+				end = endpoint.GetAll
+				deco = decodeGetAllUsers
+				// 	encodeResponse,
+				// 	encodeError)
+
 			case 4:
-				trans.Server(
-					nil,
-					decodeGetUsers,
-					encodeResponse,
-					encodeError)
-				return
+				// trans.Server(
+				// 	nil,
+				end = endpoint.GetAll
+				deco = decodeGetUsers
+				// 	encodeResponse,
+				// 	encodeError)
 
 			}
 
 		case http.MethodPost:
 			switch cantPedazos {
 			case 3:
-				trans.Server(
-					transport.Endpoint(endpoint.Create),
-					decodeCreateUser,
-					encodeResponse,
-					encodeError)
-				return
+				// trans.Server(
+				end = endpoint.Create
+				deco = decodeCreateUser
+				// 	encodeResponse,
+				// 	encodeError)
+
 			}
 		}
-		InvalidMethod(w)
+		if end != nil && deco != nil {
+			trans.Server(
+				transport.Endpoint(end),
+				deco,
+				encodeResponse,
+				encodeError)
+		} else {
+			InvalidMethod(w)
+		}
+
 	}
 }
 
