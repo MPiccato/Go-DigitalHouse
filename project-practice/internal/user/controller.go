@@ -8,8 +8,8 @@ import (
 )
 
 type (
-	Controller func(w http.ResponseWriter, r *http.Request)
-	Endpoint   struct {
+	Controller func(ctx context.Context, request interface{}) (response interface{}, err error)
+	Endpoints  struct {
 		Create Controller
 		GetAll Controller
 	}
@@ -21,49 +21,33 @@ type (
 	}
 )
 
-func MakeEndpoints(ctx context.Context, s Service) Controller {
-	return func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodGet:
-			GetAllUsers(ctx, s, w)
-		case http.MethodPost:
-			decode := json.NewDecoder(r.Body)
-			var req CreateReq
-			if err := decode.Decode(&req); err != nil {
-				MsgResponse(w, http.StatusBadRequest, err.Error())
-				return
-			}
-			if req.Email == "" || req.FirstName == "" || req.LastName == "" {
-				MsgResponse(w, http.StatusBadRequest, "all fields are required")
-				return
-			}
+func MakeEndpoints(ctx context.Context, s Service) Endpoints {
+	return Endpoints{
+		Create: makeCreateEndpoints(s),
+		GetAll: makeGetAllEndpoints(s),
+	}
 
-			PostUser(ctx, s, w, req)
+}
 
+func makeCreateEndpoints(s Service) Controller {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		req := request.(CreateReq)
+		user, err := s.Create(ctx, req.FirstName, req.LastName, req.Email)
+		if err != nil {
+			return nil, err
 		}
+		return user, nil
 	}
-
 }
 
-func PostUser(ctx context.Context, s Service, w http.ResponseWriter, data interface{}) {
-	req := data.(CreateReq)
-	user, err := s.Create(ctx, req.FirstName, req.LastName, req.Email)
-	if err != nil {
-		MsgResponse(w, http.StatusInternalServerError, err.Error())
-		return
+func makeGetAllEndpoints(s Service) Controller {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		users, err := s.GetAll(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return users, nil
 	}
-	DataResponse(w, http.StatusCreated, user)
-
-}
-
-func GetAllUsers(ctx context.Context, s Service, w http.ResponseWriter) {
-	users, err := s.GetAll(ctx)
-	if err != nil {
-		MsgResponse(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	DataResponse(w, http.StatusOK, users)
-
 }
 
 func DataResponse(w http.ResponseWriter, statusCode int, data interface{}) {
