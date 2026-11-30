@@ -4,38 +4,81 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"project-practice/internal/user"
 	"project-practice/pkg/transport"
 )
 
 func NewUserHTTPService(ctx context.Context, router *http.ServeMux, endpoints user.Endpoints) {
-	router.HandleFunc("/users", UserServer(ctx, endpoints))
+	router.HandleFunc("/users/", UserServer(ctx, endpoints))
 }
 
 func UserServer(ctx context.Context, endpoint user.Endpoints) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 
+		//Busco el indice de la búsqueda
+		//Defino la url
+		url := r.URL.Path
+
+		log.Println(url) // Muestro URL en terminal
+
+		path, cantPedazos := transport.CleanURL(url)
+		//fmt.Println("Largo: ", len(path))
+		//Encuentro el valor del ID a buscar
+		id := path[len(path)-2]
+
+		if cantPedazos < 3 || cantPedazos > 4 {
+			InvalidMethod(w)
+			return
+		}
+
+		params := make(map[string]string)
+		params["userID"] = id
+
+		//Agrego el id al contexto
+		ctx = context.WithValue(ctx, "params", params)
+
 		trans := transport.New(w, r, ctx)
 		switch r.Method {
 		case http.MethodGet:
-			trans.Server(
-				transport.Endpoint(endpoint.GetAll),
-				decodeGetAllUsers,
-				encodeResponse,
-				encodeError)
-			return
+			switch cantPedazos {
+			case 3:
+				trans.Server(
+					transport.Endpoint(endpoint.GetAll),
+					decodeGetAllUsers,
+					encodeResponse,
+					encodeError)
+				return
+			case 4:
+				trans.Server(
+					nil,
+					decodeGetUsers,
+					encodeResponse,
+					encodeError)
+				return
+
+			}
+
 		case http.MethodPost:
-			trans.Server(
-				transport.Endpoint(endpoint.Create),
-				decodeCreateUser,
-				encodeResponse,
-				encodeError)
-			return
+			switch cantPedazos {
+			case 3:
+				trans.Server(
+					transport.Endpoint(endpoint.Create),
+					decodeCreateUser,
+					encodeResponse,
+					encodeError)
+				return
+			}
 		}
 		InvalidMethod(w)
-
 	}
+}
+
+func decodeGetUsers(ctx context.Context, r *http.Request) (interface{}, error) {
+	params := ctx.Value("params").(map[string]string)
+	fmt.Println("id: ", params["userID"])
+	return nil, fmt.Errorf("funciona by ID")
 }
 
 func decodeGetAllUsers(ctx context.Context, r *http.Request) (interface{}, error) {
