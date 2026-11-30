@@ -2,7 +2,6 @@ package user
 
 import (
 	"context"
-	"errors"
 	"log"
 	"project-practice/internal/domain"
 	"slices"
@@ -52,7 +51,7 @@ func (r *repo) Get(ctx context.Context, id uint64) (*domain.User, error) {
 	})
 
 	if index == -1 {
-		return nil, errors.New("user not found")
+		return nil, &ErrNotFound{Id: id}
 	}
 	return &r.db.Users[index], nil
 }

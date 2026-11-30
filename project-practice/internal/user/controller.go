@@ -51,6 +51,12 @@ func makeCreateEndpoints(s Service) Controller {
 		if err != nil {
 			return nil, err
 		}
+		if req.FirstName == "" {
+			return nil, ErrFirstNameRequired
+		}
+		if req.LastName == "" {
+			return nil, ErrLastNameRequired
+		}
 		return user, nil
 	}
 }
@@ -83,6 +89,14 @@ func makeUpdateEndpoints(s Service) Controller {
 		if req.FirstName == nil && req.Name != nil {
 			req.FirstName = req.Name
 		}
+
+		if req.FirstName != nil && *req.FirstName == "" {
+			return nil, ErrFirstNameRequired
+		}
+		if req.LastName != nil && *req.LastName == "" {
+			return nil, ErrLastNameRequired
+		}
+
 		if err := s.Update(ctx, req.ID, req.FirstName, req.LastName, req.Email); err != nil {
 			return nil, err
 		}
