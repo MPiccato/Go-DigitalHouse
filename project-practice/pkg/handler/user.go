@@ -25,6 +25,13 @@ func UserServer(ctx context.Context, endpoint user.Endpoints) func(w http.Respon
 				encodeResponse,
 				encodeError)
 			return
+		case http.MethodPost:
+			trans.Server(
+				transport.Endpoint(endpoint.Create),
+				decodeCreateUser,
+				encodeResponse,
+				encodeError)
+			return
 		}
 		InvalidMethod(w)
 
@@ -33,6 +40,15 @@ func UserServer(ctx context.Context, endpoint user.Endpoints) func(w http.Respon
 
 func decodeGetAllUsers(ctx context.Context, r *http.Request) (interface{}, error) {
 	return nil, nil
+}
+
+func decodeCreateUser(ctx context.Context, r *http.Request) (interface{}, error) {
+
+	var req user.CreateReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		return nil, fmt.Errorf("bad request")
+	}
+	return req, nil
 }
 
 func encodeResponse(ctx context.Context, w http.ResponseWriter, response interface{}) error {
