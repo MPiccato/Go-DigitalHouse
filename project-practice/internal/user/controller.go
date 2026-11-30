@@ -12,6 +12,11 @@ type (
 	Endpoints  struct {
 		Create Controller
 		GetAll Controller
+		Get    Controller
+	}
+
+	GetReq struct {
+		ID uint64 `json:"id"`
 	}
 
 	CreateReq struct {
@@ -25,6 +30,7 @@ func MakeEndpoints(ctx context.Context, s Service) Endpoints {
 	return Endpoints{
 		Create: makeCreateEndpoints(s),
 		GetAll: makeGetAllEndpoints(s),
+		Get:    makeGetByIDEndpoints(s),
 	}
 
 }
@@ -47,6 +53,18 @@ func makeGetAllEndpoints(s Service) Controller {
 			return nil, err
 		}
 		return users, nil
+	}
+}
+
+func makeGetByIDEndpoints(s Service) Controller {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		req := request.(GetReq)
+		user, err := s.Get(ctx, req.ID)
+		if err != nil {
+			return nil, err
+		}
+
+		return user, nil
 	}
 }
 

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"project-practice/internal/user"
 	"project-practice/pkg/transport"
+	"strconv"
 )
 
 func NewUserHTTPService(ctx context.Context, router *http.ServeMux, endpoints user.Endpoints) {
@@ -49,7 +50,7 @@ func UserServer(ctx context.Context, endpoint user.Endpoints) func(w http.Respon
 			case 4:
 				// trans.Server(
 				// 	nil,
-				end = endpoint.GetAll
+				end = endpoint.Get
 				deco = decodeGetUsers
 				// 	encodeResponse,
 				// 	encodeError)
@@ -82,8 +83,13 @@ func UserServer(ctx context.Context, endpoint user.Endpoints) func(w http.Respon
 
 func decodeGetUsers(ctx context.Context, r *http.Request) (interface{}, error) {
 	params := ctx.Value("params").(map[string]string)
-	fmt.Println("id: ", params["userID"])
-	return nil, fmt.Errorf("funciona by ID")
+
+	id, err := strconv.ParseUint(params["userID"], 10, 64)
+	if err != nil {
+		return nil, err
+	}
+	fmt.Println("id: ", id)
+	return user.GetReq{ID: id}, nil
 }
 
 func decodeGetAllUsers(ctx context.Context, r *http.Request) (interface{}, error) {
