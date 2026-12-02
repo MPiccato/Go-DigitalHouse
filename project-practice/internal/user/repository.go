@@ -2,15 +2,10 @@ package user
 
 import (
 	"context"
+	"database/sql"
 	"log"
 	"project-practice/internal/domain"
-	"slices"
 )
-
-type DB struct {
-	Users     []domain.User
-	MaxUserID uint64
-}
 
 type (
 	Repository interface {
@@ -20,12 +15,12 @@ type (
 		Update(ctx context.Context, id uint64, firstName, lastName, email *string) error
 	}
 	repo struct {
-		db  DB
+		db  *sql.DB
 		log *log.Logger
 	}
 )
 
-func NewRepo(db DB, l *log.Logger) Repository {
+func NewRepo(db *sql.DB, l *log.Logger) Repository {
 	return &repo{
 		db:  db,
 		log: l,
@@ -34,44 +29,44 @@ func NewRepo(db DB, l *log.Logger) Repository {
 
 func (r *repo) Create(ctx context.Context, user *domain.User) error {
 
-	r.db.MaxUserID++
-	user.ID = r.db.MaxUserID
-	r.db.Users = append(r.db.Users, *user)
-	r.log.Printf("User created: %+v", user)
+	// r.db.MaxUserID++
+	// user.ID = r.db.MaxUserID
+	// r.db.Users = append(r.db.Users, *user)
+	// r.log.Printf("User created: %+v", user)
 	return nil
 }
 
 func (r *repo) GetAll(ctx context.Context) ([]domain.User, error) {
-	return r.db.Users, nil
+	return nil, nil
 }
 
 func (r *repo) Get(ctx context.Context, id uint64) (*domain.User, error) {
-	index := slices.IndexFunc(r.db.Users, func(v domain.User) bool {
-		return v.ID == id
-	})
+	// index := slices.IndexFunc(r.db.Users, func(v domain.User) bool {
+	// 	return v.ID == id
+	// })
 
-	if index == -1 {
-		return nil, &ErrNotFound{Id: id}
-	}
-	return &r.db.Users[index], nil
+	// if index == -1 {
+	// 	return nil, &ErrNotFound{Id: id}
+	// }
+	return nil, nil
 }
 
 func (r *repo) Update(ctx context.Context, id uint64, firstName, lastName, email *string) error {
-	user, err := r.Get(ctx, id)
+	// user, err := r.Get(ctx, id)
 
-	if err != nil {
-		return err
-	}
+	// if err != nil {
+	// 	return err
+	// }
 
-	if firstName != nil {
-		user.FirstName = *firstName
-	}
-	if lastName != nil {
-		user.LastName = *lastName
-	}
-	if email != nil {
-		user.Email = *email
-	}
+	// if firstName != nil {
+	// 	user.FirstName = *firstName
+	// }
+	// if lastName != nil {
+	// 	user.LastName = *lastName
+	// }
+	// if email != nil {
+	// 	user.Email = *email
+	// }
 
 	return nil
 }
