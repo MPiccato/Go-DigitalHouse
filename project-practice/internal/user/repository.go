@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"log"
 	"project-practice/internal/domain"
+	"strings"
 )
 
 type (
@@ -88,21 +89,33 @@ func (r *repo) Get(ctx context.Context, id uint64) (*domain.User, error) {
 }
 
 func (r *repo) Update(ctx context.Context, id uint64, firstName, lastName, email *string) error {
-	// user, err := r.Get(ctx, id)
+	var fields []string
+	var values []interface{}
 
-	// if err != nil {
-	// 	return err
-	// }
+	if firstName != nil {
+		fields = append(fields, "first_name = ?")
+		values = append(values, *firstName)
+	}
+	if lastName != nil {
+		fields = append(fields, "last_name = ?")
+		values = append(values, *lastName)
+	}
+	if email != nil {
+		fields = append(fields, "email = ?")
+		values = append(values, *email)
+	}
 
-	// if firstName != nil {
-	// 	user.FirstName = *firstName
-	// }
-	// if lastName != nil {
-	// 	user.LastName = *lastName
-	// }
-	// if email != nil {
-	// 	user.Email = *email
-	// }
+	if len(fields) == 0 {
+		return nil
+	}
+	values = append(values, id)
 
+	query := "UPDATE users SET " + strings.Join(fields, ", ") + " WHERE id = ?"
+	_, err := r.db.Exec(query, values...)
+	if err != nil {
+		r.log.Println("Error actualizando usuario: ", err.Error())
+		return err
+	}
+	r.log.Println("Usuario actualizado correctamente con id: ", id)
 	return nil
 }
