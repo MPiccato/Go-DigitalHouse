@@ -13,4 +13,4 @@ services:
     ports:
       - "3336:3306"
     volumes:
-      - ./.dockers/mysql/scripts:/docker-entrypoint-initdb.d/init.sql
+      - ./.dockers/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
